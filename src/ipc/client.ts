@@ -309,6 +309,17 @@ export const commands = {
     resize: (height: number) => unwrap(generated.meetingNotificationResize(height)),
   },
 
+  silenceAutoStop: {
+    getSettings: () => unwrap(generated.silenceAutoStopGetSettings()),
+    /** Applies from the next recording, not the one in progress. */
+    setEnabled: (enabled: boolean) => unwrap(generated.silenceAutoStopSetEnabled(enabled)),
+    /** "Keep recording" on the prompt — from the modal or the overlay. */
+    keep: (conversationId: string) => unwrap(generated.silencePromptKeep(conversationId)),
+    /** The overlay's "Stop and save": hands the stop to the main window, whose
+     * recording store only it can see. The modal stops directly instead. */
+    stop: (conversationId: string) => unwrap(generated.silencePromptStop(conversationId)),
+  },
+
   /** The AI runner's usability, and where its binary lives. `health` reports
    * sign-in state as well as installation, so "installed but signed out"
    * stops looking identical to "ready" — see `RunnerHealth` in Rust. */

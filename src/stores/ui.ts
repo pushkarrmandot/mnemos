@@ -33,6 +33,7 @@ export type ModalId =
   | "delete-conversation"
   | "confirm-quit-while-recording"
   | "stop-confirmation"
+  | "still-recording"
   | "start-recording-confirmation"
   | "recording-recovery"
   | "processing-recovery";

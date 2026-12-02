@@ -195,6 +195,42 @@ function MeetingDetectionSection() {
   );
 }
 
+function SilenceAutoStopSection() {
+  const [enabled, setEnabledState] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void commands.silenceAutoStop
+      .getSettings()
+      .then((settings) => setEnabledState(settings.enabled))
+      .catch(() => {});
+  }, []);
+
+  if (enabled === null) return null;
+
+  const toggle = async (next: boolean) => {
+    setEnabledState(next);
+    try {
+      await commands.silenceAutoStop.setEnabled(next);
+    } catch {
+      setEnabledState(!next);
+    }
+  };
+
+  return (
+    <SettingsRow
+      control={
+        <Switch
+          aria-label={t("settings.silenceAutoStop.label")}
+          checked={enabled}
+          onCheckedChange={(next) => void toggle(next)}
+        />
+      }
+      description={t("settings.silenceAutoStop.description")}
+      label={t("settings.silenceAutoStop.label")}
+    />
+  );
+}
+
 /**
  * Where someone goes when the runner stops working *after* setup — the
  * onboarding screen is gone by then, and a signed-out or moved CLI otherwise
@@ -332,6 +368,7 @@ function SettingsRoute() {
         <SettingsGroup title={t("settings.group-general")}>
           <SettingsRow control={<ThemeToggle />} label={t("settings.appearance.heading")} />
           <MeetingDetectionSection />
+          <SilenceAutoStopSection />
         </SettingsGroup>
 
         <SettingsGroup description={t("settings.runner-body")} title={t("settings.runner-heading")}>

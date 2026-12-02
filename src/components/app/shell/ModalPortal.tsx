@@ -2,6 +2,7 @@ import { NewProjectModal } from "@/components/app/shell/NewProjectModal";
 import { ConfirmQuitWhileRecordingModal } from "@/features/active-conversation/ConfirmQuitWhileRecordingModal";
 import { RecordingRecoveryModal } from "@/features/active-conversation/RecordingRecoveryModal";
 import { StartRecordingConfirmation } from "@/features/active-conversation/StartRecordingConfirmation";
+import { StillRecordingModal } from "@/features/active-conversation/StillRecordingModal";
 import { StopConfirmation } from "@/features/active-conversation/StopConfirmation";
 import { DeleteConversationModal } from "@/features/conversation-detail/DeleteConversationModal";
 import { ProcessingRecoveryModal } from "@/features/conversation-detail/ProcessingRecoveryModal";
@@ -23,6 +24,8 @@ export function ModalPortal() {
       return <NewProjectModal />;
     case "stop-confirmation":
       return <StopConfirmation />;
+    case "still-recording":
+      return <StillRecordingModal />;
     case "start-recording-confirmation":
       return <StartRecordingConfirmation />;
     case "recording-recovery":

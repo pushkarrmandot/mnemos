@@ -159,6 +159,16 @@
   "settings.meetingDetection.description": "Get a quick prompt to start recording when Zoom, Teams, Webex, or FaceTime picks up your mic.",
   "settings.meetingDetection.toggle": "Detect meetings automatically",
 
+  "settings.silenceAutoStop.label": "Stop recording automatically when it's silent",
+  "settings.silenceAutoStop.description": "If nothing is heard for 10 minutes, Mnemos stops and saves the recording. You'll get a reminder after 5 minutes. Applies from your next recording.",
+
+  "silencePrompt.title": "Still recording?",
+  "silencePrompt.body": "Nothing has been heard for 5 minutes. Mnemos will stop and save this recording in about 5 minutes unless you keep going.",
+  "silencePrompt.stop": "Stop and save",
+  "silencePrompt.keep": "Keep recording",
+  "silencePrompt.autoStopped": "Recording stopped after 10 minutes of silence",
+  "silencePrompt.autoStoppedBody": "Your meeting is being processed.",
+
   "meetingNotification.title": "{service} meeting detected",
   "meetingNotification.subtitle": "Start recording and transcribing?",
   "meetingNotification.start": "Start Recording",

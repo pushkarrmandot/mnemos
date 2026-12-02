@@ -14,6 +14,7 @@ import { useCrashRecoveryCheck } from "@/features/active-conversation/useCrashRe
 import { useStuckProcessingCheck } from "@/features/conversation-detail/useStuckProcessingCheck";
 import { useRecordingStore } from "@/stores/recording";
 import { useLiveTranscriptChannel } from "@/subscriptions/useLiveTranscriptChannel";
+import { useSilenceAutoStopChannel } from "@/subscriptions/useSilenceAutoStopChannel";
 import { useTrayCommandChannel } from "@/subscriptions/useTrayCommandChannel";
 
 /**
@@ -44,6 +45,9 @@ export function AppShell() {
   // Shell scope again: the menu bar is reachable from every screen, so the
   // tray's recording controls must outlive route changes too.
   useTrayCommandChannel();
+  // Same lifetime as the tray channel: the prompt and the auto-stop arrive
+  // while the user is on any screen, or none (the window may be hidden).
+  useSilenceAutoStopChannel();
   // Shell scope for the same reason as the tick: unsubscribing tears down the
   // Rust forwarding task, so anything said while the user is off `/recording`
   // would be dropped from the live buffer entirely.

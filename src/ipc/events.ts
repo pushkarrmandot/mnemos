@@ -5,6 +5,10 @@ import {
   type LiveTranscriptionWarmup,
   type ProcessingProgress,
   type ProjectMemoryUpdated,
+  type RecordingSilenceAutoStop,
+  type RecordingSilenceCleared,
+  type RecordingSilencePrompt,
+  type RecordingSilenceStopRequested,
   type RecordingWarning,
   type TrayConfirmQuit,
   type TrayPauseRecording,
@@ -56,6 +60,10 @@ export interface EventPayloads {
   storageWarning: { message: string; free_bytes: number };
   storageCritical: { message: string; free_bytes: number };
   recordingWarning: RecordingWarning;
+  recordingSilencePrompt: RecordingSilencePrompt;
+  recordingSilenceCleared: RecordingSilenceCleared;
+  recordingSilenceAutoStop: RecordingSilenceAutoStop;
+  recordingSilenceStopRequested: RecordingSilenceStopRequested;
   liveTranscriptionWarmup: LiveTranscriptionWarmup;
   projectMemoryUpdated: ProjectMemoryUpdated;
   conversationReady: ConversationReady;
@@ -119,6 +127,10 @@ export const events = {
   trayStartRecording: generatedEvents.trayStartRecording,
   liveTranscriptionWarmup: generatedEvents.liveTranscriptionWarmup,
   recordingWarning: generatedEvents.recordingWarning,
+  recordingSilencePrompt: generatedEvents.recordingSilencePrompt,
+  recordingSilenceCleared: generatedEvents.recordingSilenceCleared,
+  recordingSilenceAutoStop: generatedEvents.recordingSilenceAutoStop,
+  recordingSilenceStopRequested: generatedEvents.recordingSilenceStopRequested,
   projectMemoryUpdated: generatedEvents.projectMemoryUpdated,
   conversationReady: generatedEvents.conversationReady,
   // Not a direct passthrough like the others above: the generated payload's
