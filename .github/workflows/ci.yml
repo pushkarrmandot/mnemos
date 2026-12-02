@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, windows-2022]
+        os: [macos-latest, windows-2022]
     defaults:
       run:
         working-directory: src-tauri
@@ -77,7 +77,7 @@ jobs:
           if [ "$RUNNER_OS" = "macOS" ]; then
             mkdir -p src-tauri/binaries src-tauri/bundled/python-macos-arm64
             # `externalBin` entries are resolved with the target triple
-            # appended; macos-14 runners are arm64.
+            # appended; macos-latest runners are arm64.
             for b in mnemos-audio mnemos-meeting-watcher; do
               : > "src-tauri/binaries/$b-aarch64-apple-darwin"
               chmod +x "src-tauri/binaries/$b-aarch64-apple-darwin"
@@ -116,7 +116,7 @@ jobs:
 
   bindings:
     name: specta bindings are committed
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -144,7 +144,7 @@ jobs:
           if [ "$RUNNER_OS" = "macOS" ]; then
             mkdir -p src-tauri/binaries src-tauri/bundled/python-macos-arm64
             # `externalBin` entries are resolved with the target triple
-            # appended; macos-14 runners are arm64.
+            # appended; macos-latest runners are arm64.
             for b in mnemos-audio mnemos-meeting-watcher; do
               : > "src-tauri/binaries/$b-aarch64-apple-darwin"
               chmod +x "src-tauri/binaries/$b-aarch64-apple-darwin"
