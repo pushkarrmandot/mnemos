@@ -111,7 +111,7 @@ impl ClaudeRunner {
         }
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     fn with_binary_override(binary: std::path::PathBuf) -> BoundClaudeRunner {
         BoundClaudeRunner {
             runner: Self::new(),
@@ -120,16 +120,18 @@ impl ClaudeRunner {
     }
 }
 
+/// Gated to `unix` as well as `test`: the only tests that bind a fake binary drive it as a
+/// shell script, so on Windows this seam has no caller and `-D warnings` rejects it as dead code.
 /// Test-only seam: points `start()` at a fake `claude` binary (a scripted
 /// shell process) instead of scanning `PATH`. Production always goes
 /// through `ClaudeRunner::new()` + `spawn::find_claude_binary(None)`.
-#[cfg(test)]
+#[cfg(all(test, unix))]
 struct BoundClaudeRunner {
     runner: ClaudeRunner,
     binary_override: Option<std::path::PathBuf>,
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 #[async_trait::async_trait]
 impl AgentRunner for BoundClaudeRunner {
     /// Bound to an explicit binary, so it reports itself usable rather than
@@ -171,7 +173,7 @@ impl AgentRunner for BoundClaudeRunner {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 impl BoundClaudeRunner {
     async fn debug_child_alive(&self) -> bool {
         let Some(child) = &self.runner.child else {
@@ -885,6 +887,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     fn write_script(dir: &tempfile::TempDir, name: &str, body: &str) -> std::path::PathBuf {
         let path = dir.path().join(name);
         std::fs::write(&path, body).unwrap();

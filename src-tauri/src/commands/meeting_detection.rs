@@ -233,6 +233,7 @@ const OVERLAY_WIDTH: f64 = 320.0;
 /// height in CSS is exactly the drift that left a tall window with a band of
 /// empty white under the buttons. Keep this close to the expected height so
 /// the corrective resize is imperceptible rather than a visible jump.
+#[cfg(target_os = "macos")]
 const OVERLAY_INITIAL_HEIGHT: f64 = 98.0;
 /// A card taller than this is a layout bug (or a hostile `service` string),
 /// not something to hand a window size from.

@@ -35,7 +35,7 @@ pub fn data_root() -> Result<PathBuf, AppError> {
             .map(PathBuf::from)
             .filter(|p| !p.as_os_str().is_empty())
             .ok_or_else(|| AppError::internal("no LOCALAPPDATA directory"))?;
-        return Ok(local_appdata.join("Mnemos"));
+        Ok(local_appdata.join("Mnemos"))
     }
     #[cfg(not(windows))]
     {

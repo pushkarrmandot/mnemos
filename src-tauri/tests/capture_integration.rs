@@ -6,6 +6,11 @@
 //! Covers the definition of done: a real recording produces two playable 16kHz
 //! mono WAVs, and killing the sidecar mid-recording is detected as an
 //! `Exited` event rather than a hang or a panic.
+//!
+//! `#[ignore]`d by default. They record real audio, so they need the compiled
+//! sidecar and a granted microphone/screen-recording permission — neither of
+//! which a CI runner has, so they could only ever fail there. Run them on a
+//! developer machine with `cargo test --test capture_integration -- --ignored`.
 
 #![cfg(target_os = "macos")]
 
@@ -49,6 +54,7 @@ fn wav_header_data_bytes(path: &std::path::Path) -> u32 {
 }
 
 #[tokio::test]
+#[ignore = "needs the built Swift sidecar and microphone/screen-recording permission; run with `cargo test --test capture_integration -- --ignored`"]
 async fn records_and_produces_two_playable_16khz_mono_wavs() {
     assert!(
         sidecar_bin().exists(),
@@ -118,6 +124,7 @@ async fn records_and_produces_two_playable_16khz_mono_wavs() {
 }
 
 #[tokio::test]
+#[ignore = "needs the built Swift sidecar and microphone/screen-recording permission; run with `cargo test --test capture_integration -- --ignored`"]
 async fn killing_the_sidecar_mid_recording_is_detected_as_exited_not_a_hang() {
     assert!(
         sidecar_bin().exists(),
