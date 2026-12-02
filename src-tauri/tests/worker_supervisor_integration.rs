@@ -117,6 +117,17 @@ async fn kill_mid_request_fails_pending_then_restarts_and_replays() {
             .status()
             .expect("kill -9 must run");
     }
+    // The same hard crash on Windows: `/F` is `TerminateProcess`, which gives
+    // the worker no chance to clean up, exactly like SIGKILL. Without this the
+    // worker is never killed there, `pid` goes unused, and the assertion below
+    // fails for a reason that has nothing to do with crash recovery.
+    #[cfg(windows)]
+    {
+        std::process::Command::new("taskkill")
+            .args(["/F", "/PID", &pid.to_string()])
+            .status()
+            .expect("taskkill must run");
+    }
 
     // The in-flight request must resolve to WorkerUnavailable, not hang.
     let outcome = slow.await.expect("join");
