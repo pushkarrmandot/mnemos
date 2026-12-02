@@ -38,6 +38,13 @@ pub const RECORDING_RECOVERED: &str = "recording_recovered";
 pub const RECORDING_DISCARDED_AFTER_CRASH: &str = "recording_discarded_after_crash";
 pub const STUCK_PROCESSING_RESUMED: &str = "stuck_processing_resumed";
 pub const STUCK_PROCESSING_DISCARDED: &str = "stuck_processing_discarded";
+/// The "Still recording?" prompt appeared after 5 quiet minutes.
+pub const SILENCE_PROMPT_SHOWN: &str = "silence_prompt_shown";
+/// How an announced prompt ended (`outcome`: kept | sound_returned | paused |
+/// stopped). Auto-stop is its own event below.
+pub const SILENCE_PROMPT_RESOLVED: &str = "silence_prompt_resolved";
+/// A recording was stopped for the user after 10 quiet minutes.
+pub const SILENCE_AUTO_STOPPED: &str = "silence_auto_stopped";
 pub const CHAT_TURN_COMPLETED: &str = "chat_turn_completed";
 
 pub const FRONTEND_EVENTS: &[&str] = &[APP_OPENED, THEME_CHANGED];

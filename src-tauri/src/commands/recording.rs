@@ -27,6 +27,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
 
 use serde::Serialize;
@@ -37,6 +38,7 @@ use tauri_specta::Event;
 use tokio::sync::broadcast;
 
 use crate::capture::CaptureEvent;
+use crate::commands::silence::{self, SilenceControl, SilenceWatch};
 use crate::db::models::{Conversation, ConversationStatus, NewConversation, PipelineStep};
 use crate::db::service::StorageService;
 use crate::error::AppError;
@@ -126,6 +128,10 @@ struct ActiveSession {
     /// Windows parity audit finding #6, the worker's `CAPTURE_EVENT_TOPIC`
     /// notifications) for this session. No longer mac-only.
     capture_watch_task: Option<tokio::task::JoinHandle<()>>,
+    /// Shared with `capture_watch_task`; lets the prompt's "Keep recording"
+    /// reach the detector that task owns, and lets the stop paths take a
+    /// showing prompt down (they abort the task, so it cannot).
+    silence: Arc<SilenceControl>,
 }
 
 /// Session registry — at most one active recording in v1 in practice, but
@@ -236,6 +242,16 @@ impl RecordingRegistry {
             return None;
         }
         Some(StartClaim { registry: self })
+    }
+
+    /// The silence-prompt handle for the session recording `conversation_id`.
+    pub(crate) fn silence_control(&self, conversation_id: &str) -> Option<Arc<SilenceControl>> {
+        self.sessions
+            .lock()
+            .unwrap()
+            .values()
+            .find(|s| s.conversation_id == conversation_id)
+            .map(|s| s.silence.clone())
     }
 
     /// Marks the session paused (or running again), returning `false` if it
@@ -428,6 +444,15 @@ pub async fn start_recording(
     let system_path = paths::system_wav_path(&conv_id)?;
 
     let (level_tx, _) = broadcast::channel::<(f32, f32)>(64);
+    // Read once per recording: a setting changed mid-recording applies to the
+    // next one.
+    let silence_control = Arc::new(SilenceControl::default());
+    let silence_watch = SilenceWatch::new(
+        app.clone(),
+        conv_id.clone(),
+        silence_control.clone(),
+        silence::auto_stop_enabled(&state).await,
+    );
 
     let start_result = start_platform_capture(
         app.clone(),
@@ -436,6 +461,7 @@ pub async fn start_recording(
         &mic_path,
         &system_path,
         level_tx.clone(),
+        silence_watch,
     )
     .await;
     let (sidecar, capture_watch_task) = match start_result {
@@ -487,6 +513,7 @@ pub async fn start_recording(
             #[cfg(target_os = "macos")]
             sidecar,
             capture_watch_task,
+            silence: silence_control,
         },
     );
 
@@ -524,6 +551,7 @@ async fn start_platform_capture(
     mic_path: &Path,
     system_path: &Path,
     level_tx: broadcast::Sender<(f32, f32)>,
+    mut silence: SilenceWatch,
 ) -> Result<SidecarParts, AppError> {
     let handle = state
         .python
@@ -548,8 +576,20 @@ async fn start_platform_capture(
     // etc.) stays log-only; the recording keeps running.
     let conv_id_owned = conv_id.to_string();
     let mut events = handle.events;
+    let silence_control = silence.control();
     let watch_task = tokio::spawn(async move {
-        while let Some(event) = events.recv().await {
+        loop {
+            let event = tokio::select! {
+                event = events.recv() => match event {
+                    Some(event) => event,
+                    None => return,
+                },
+                () = silence_control.kept() => {
+                    silence.on_keep();
+                    continue;
+                }
+            };
+            silence.on_event(&event);
             match event {
                 CaptureEvent::Level { mic_db, system_db } => {
                     let _ = level_tx.send((mic_db, system_db));
@@ -634,6 +674,7 @@ async fn handle_capture_failure(app: &AppHandle, conv_id: &str, kind: &str, mess
     if let Some(task) = &session.level_forward_task {
         task.abort();
     }
+    silence::clear_prompt(app, &session.silence, conv_id, None);
     #[cfg(target_os = "macos")]
     if let Some(sidecar) = &session.sidecar {
         // Best-effort: the process may already be gone (that's the whole
@@ -737,6 +778,7 @@ async fn start_platform_capture(
     mic_path: &Path,
     system_path: &Path,
     level_tx: broadcast::Sender<(f32, f32)>,
+    mut silence: SilenceWatch,
 ) -> Result<SidecarParts, AppError> {
     state
         .python
@@ -752,12 +794,19 @@ async fn start_platform_capture(
         .python
         .subscribe(crate::ipc::python::CAPTURE_EVENT_TOPIC);
     let conv_id_owned = conv_id.to_string();
+    let silence_control = silence.control();
     let watch_task = tokio::spawn(async move {
         loop {
-            let value = match events.recv().await {
-                Ok(v) => v,
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
-                Err(tokio::sync::broadcast::error::RecvError::Closed) => return,
+            let value = tokio::select! {
+                value = events.recv() => match value {
+                    Ok(v) => v,
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => return,
+                },
+                () = silence_control.kept() => {
+                    silence.on_keep();
+                    continue;
+                }
             };
             if value
                 .get("conversation_id")
@@ -769,6 +818,7 @@ async fn start_platform_capture(
             let Some(event) = crate::capture::capture_event_from_notification(&value) else {
                 continue;
             };
+            silence.on_event(&event);
             match event {
                 CaptureEvent::Level { mic_db, system_db } => {
                     let _ = level_tx.send((mic_db, system_db));
@@ -1162,6 +1212,15 @@ pub async fn stop_recording(
     if let Some(task) = session.capture_watch_task.take() {
         task.abort();
     }
+    // After the abort, so the watch task cannot raise a prompt for a session
+    // that is already gone. A stop from either prompt surface — or any other
+    // stop while the prompt is up — must take the other surface down too.
+    silence::clear_prompt(
+        &app,
+        &session.silence,
+        &session.conversation_id,
+        Some(silence::PromptOutcome::Stopped),
+    );
 
     let _ = state
         .python
@@ -1792,6 +1851,7 @@ mod tests {
                 #[cfg(target_os = "macos")]
                 sidecar: None,
                 capture_watch_task: None,
+                silence: Arc::new(SilenceControl::default()),
             },
         );
     }

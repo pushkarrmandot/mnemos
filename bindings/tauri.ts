@@ -1024,6 +1024,54 @@ async meetingNotificationResize(height: number) : Promise<Result<null, AppError>
     else return { status: "error", error: e  as any };
 }
 },
+async silenceAutoStopGetSettings() : Promise<Result<SilenceAutoStopSettings, AppError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("silence_auto_stop_get_settings") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Applies from the next recording: the detector is built when a recording
+ * starts, and changing the rules under one already running would be the
+ * surprising behavior.
+ */
+async silenceAutoStopSetEnabled(enabled: boolean) : Promise<Result<null, AppError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("silence_auto_stop_set_enabled", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Keep recording", from the in-app modal or the overlay. Answered by the
+ * watch task, which owns the detector; it then clears the prompt on both
+ * surfaces. A click that arrives after the recording ended is not an error.
+ */
+async silencePromptKeep(conversationId: string) : Promise<Result<null, AppError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("silence_prompt_keep", { conversationId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Stop and save" on the overlay. The overlay is a separate webview with no
+ * access to the recording store, so this hands the stop to the main window
+ * as an event (see `meeting_notification_start_recording` for the same
+ * shape). No second confirmation: the overlay button was the confirmation.
+ */
+async silencePromptStop(conversationId: string) : Promise<Result<null, AppError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("silence_prompt_stop", { conversationId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
  * The user pointing us at a `claude` we could never have found.
  * 
@@ -1095,6 +1143,10 @@ liveTranscriptionWarmup: LiveTranscriptionWarmup,
 processingProgress: ProcessingProgress,
 projectMemoryRefreshFailed: ProjectMemoryRefreshFailed,
 projectMemoryUpdated: ProjectMemoryUpdated,
+recordingSilenceAutoStop: RecordingSilenceAutoStop,
+recordingSilenceCleared: RecordingSilenceCleared,
+recordingSilencePrompt: RecordingSilencePrompt,
+recordingSilenceStopRequested: RecordingSilenceStopRequested,
 recordingWarning: RecordingWarning,
 trayConfirmQuit: TrayConfirmQuit,
 trayPauseRecording: TrayPauseRecording,
@@ -1107,6 +1159,10 @@ liveTranscriptionWarmup: "live-transcription-warmup",
 processingProgress: "processing-progress",
 projectMemoryRefreshFailed: "project-memory-refresh-failed",
 projectMemoryUpdated: "project-memory-updated",
+recordingSilenceAutoStop: "recording-silence-auto-stop",
+recordingSilenceCleared: "recording-silence-cleared",
+recordingSilencePrompt: "recording-silence-prompt",
+recordingSilenceStopRequested: "recording-silence-stop-requested",
 recordingWarning: "recording-warning",
 trayConfirmQuit: "tray-confirm-quit",
 trayPauseRecording: "tray-pause-recording",
@@ -1513,6 +1569,30 @@ export type ProjectMemoryUpdated = { project_id: string; significant_change: boo
  */
 export type ProjectPulseItem = { project_id: string; project_name: string; decisions_recent: number; open_questions_recent: number; last_activity_at: number | null }
 /**
+ * 10 minutes of silence: the frontend should stop the recording through its
+ * normal stop flow (the backend never tears a recording down on its own
+ * initiative here, see `commands::silence`).
+ */
+export type RecordingSilenceAutoStop = { conversation_id: string }
+/**
+ * The prompt is no longer relevant — sound returned, the recording was
+ * paused or stopped, or "Keep recording" was chosen on either surface. One
+ * event for all of them keeps the modal and the overlay from disagreeing.
+ */
+export type RecordingSilenceCleared = { conversation_id: string }
+/**
+ * Nothing has been heard for 5 minutes: show the "Still recording?" modal.
+ * The overlay window is opened Rust-side at the same moment, so this event
+ * only has to reach the main window.
+ */
+export type RecordingSilencePrompt = { conversation_id: string }
+/**
+ * "Stop and save" was clicked on the overlay, a separate webview that cannot
+ * reach the recording store. Unlike the tray's Stop, the click already was
+ * the confirmation, so the frontend stops without asking again.
+ */
+export type RecordingSilenceStopRequested = { conversation_id: string }
+/**
  * Emitted by the capture-watch task before the terminal `RECORDING ->
  * STOPPING` transition on a mic-disconnect, a sidecar crash (`Exited`), or a
  * disk-full write failure — the UI's cue to show a banner/toast with a
@@ -1582,6 +1662,7 @@ export type RunnerHealth = { state: "ready"; version: string | null; account: st
  */
 export type SendTarget = { kind: "new_chat"; session_id: string; scope: ChatScopeInput } | { kind: "existing"; session_id: string }
 export type SettingsPane = "microphone" | "screen_recording"
+export type SilenceAutoStopSettings = { enabled: boolean }
 export type StartRecordingResult = { session_id: number; conversation_id: string; 
 /**
  * Always `None` at start — recordings never require a project (a

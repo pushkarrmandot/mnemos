@@ -1,7 +1,7 @@
 //! One module per feature area, mirroring `src/features/*` on the frontend:
 //! the liveness probe here, plus `chat`, `conversation`, `meeting_detection`,
-//! `metrics`, `models`, `onboarding`, `project`, `recording`, `tray`, and
-//! `updater`.
+//! `metrics`, `models`, `onboarding`, `project`, `recording`, `silence`, `tray`,
+//! and `updater`.
 
 pub mod chat;
 pub mod conversation;
@@ -11,6 +11,7 @@ pub mod models;
 pub mod onboarding;
 pub mod project;
 pub mod recording;
+pub mod silence;
 pub mod tray;
 pub mod updater;
 

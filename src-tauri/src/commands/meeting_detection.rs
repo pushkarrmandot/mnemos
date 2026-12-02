@@ -159,7 +159,7 @@ pub async fn meeting_notification_resize(app: AppHandle, height: f64) -> Result<
     Ok(())
 }
 
-fn close_overlay(app: &AppHandle) {
+pub(crate) fn close_overlay(app: &AppHandle) {
     if let Some(win) = app.get_webview_window(OVERLAY_WINDOW_LABEL) {
         let _ = win.close();
     }
@@ -259,11 +259,47 @@ fn maybe_show_overlay(app: &AppHandle, service: &str, bundle_id: &str) {
         return;
     }
 
-    let url = format!(
-        "index.html?view=meeting-notification&service={}&bundle_id={}",
-        urlencoding_light(service),
-        urlencoding_light(bundle_id)
+    open_overlay(
+        app,
+        &format!(
+            "view=meeting-notification&service={}&bundle_id={}",
+            urlencoding_light(service),
+            urlencoding_light(bundle_id)
+        ),
     );
+}
+
+/// The "Still recording?" card, in the same window the meeting card uses so
+/// there is one overlay mechanism, not two. A meeting card still on screen
+/// (nobody answered it before the recording started some other way) is
+/// replaced in place: closing it and building a new window under the same
+/// label races the old window's teardown.
+#[cfg(target_os = "macos")]
+pub(crate) fn show_silence_overlay(app: &AppHandle, conversation_id: &str) {
+    let query = format!(
+        "view=still-recording&conversation_id={}",
+        urlencoding_light(conversation_id)
+    );
+    let Some(win) = app.get_webview_window(OVERLAY_WINDOW_LABEL) else {
+        open_overlay(app, &query);
+        return;
+    };
+    match win.url() {
+        Ok(mut url) => {
+            url.set_query(Some(&query));
+            if let Err(e) = win.navigate(url) {
+                tracing::warn!(error = %e, "silence.overlay_navigate_failed");
+            }
+        }
+        Err(e) => tracing::warn!(error = %e, "silence.overlay_url_unreadable"),
+    }
+}
+
+/// Creates the overlay window showing the card selected by `query` (the
+/// `view=` parameter `main.tsx` routes on, plus that card's own data).
+#[cfg(target_os = "macos")]
+fn open_overlay(app: &AppHandle, query: &str) {
+    let url = format!("index.html?{query}");
     let mut builder = tauri::WebviewWindowBuilder::new(
         app,
         OVERLAY_WINDOW_LABEL,

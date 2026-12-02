@@ -105,6 +105,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::meeting_detection::meeting_notification_start_recording,
             commands::meeting_detection::meeting_notification_dismiss,
             commands::meeting_detection::meeting_notification_resize,
+            commands::silence::silence_auto_stop_get_settings,
+            commands::silence::silence_auto_stop_set_enabled,
+            commands::silence::silence_prompt_keep,
+            commands::silence::silence_prompt_stop,
             commands::onboarding::runner_set_claude_path,
             commands::onboarding::runner_get_claude_path,
             commands::onboarding::runner_health,
@@ -122,6 +126,10 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             events::ConversationReady,
             events::ProcessingProgress,
             events::ProjectMemoryRefreshFailed,
+            events::RecordingSilencePrompt,
+            events::RecordingSilenceCleared,
+            events::RecordingSilenceAutoStop,
+            events::RecordingSilenceStopRequested,
         ])
 }
 

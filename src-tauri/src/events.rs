@@ -121,3 +121,35 @@ pub struct ProjectMemoryRefreshFailed {
     pub project_id: String,
     pub error_kind: String,
 }
+
+/// Nothing has been heard for 5 minutes: show the "Still recording?" modal.
+/// The overlay window is opened Rust-side at the same moment, so this event
+/// only has to reach the main window.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+pub struct RecordingSilencePrompt {
+    pub conversation_id: String,
+}
+
+/// The prompt is no longer relevant — sound returned, the recording was
+/// paused or stopped, or "Keep recording" was chosen on either surface. One
+/// event for all of them keeps the modal and the overlay from disagreeing.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+pub struct RecordingSilenceCleared {
+    pub conversation_id: String,
+}
+
+/// 10 minutes of silence: the frontend should stop the recording through its
+/// normal stop flow (the backend never tears a recording down on its own
+/// initiative here, see `commands::silence`).
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+pub struct RecordingSilenceAutoStop {
+    pub conversation_id: String,
+}
+
+/// "Stop and save" was clicked on the overlay, a separate webview that cannot
+/// reach the recording store. Unlike the tray's Stop, the click already was
+/// the confirmation, so the frontend stops without asking again.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+pub struct RecordingSilenceStopRequested {
+    pub conversation_id: String,
+}
